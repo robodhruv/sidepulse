@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from sidepulse.agent_colors import AgentColors, agents_to_show, with_agent_leds
+from sidepulse.alerts import Alerts
 from sidepulse.led_status import apply_brightness, builtin_animation_program
 from sidepulse.models import AgentMode
 from sidepulse.program_presentation import ProgramMonitor
@@ -72,7 +73,7 @@ def test_service_writes_agent_colors(tmp_path, monkeypatch):
     service.__dict__.update(
         runtime=SimpleNamespace(devices=[device], last_battery_snapshot=None, lid_closed_led_hold_active=False),
         output_errors={}, outputs_enabled=True, ui_pause_until=0, manual_pause_until=0, animation_until=0,
-        battery_preview_until=0, monitor=ProgramMonitor(state), last_program_by_target={})
+        battery_preview_until=0, alerts=Alerts(), monitor=ProgramMonitor(state), last_program_by_target={})
     state.submit(hook_report('codex', {'event': {'hook_event_name': 'UserPromptSubmit', 'session_id': 'one'}}))
     service._sync_outputs()
     assert written[-1].startswith('7:#FFFFFF 6:#000000;')

@@ -7,11 +7,14 @@ from pathlib import Path
 import sys
 import threading
 
-from .agent_colors import agents_to_show, with_agent_leds
+from .agent_colors import LED_COUNT, agents_to_show, with_agent_leds
+from .alerts import COMMANDS as ALERT_COMMANDS, Alerts, countdown_program
 from .battery import program_for_battery
 from .daemon_runtime import DaemonRuntime
 from .device_writer import DeviceWriteError, write_led_program, normalize_led_text, validate_led_text
-from .led_status import apply_brightness, led_count_for_target, program_for_agent_mode
+from .led_status import (
+    LedDisplayState, apply_brightness, display_state_for_mode, led_count_for_target, program_for_agent_mode,
+)
 from .relay import (
     RelayConfig,
     listen_for_status_updates,
@@ -48,6 +51,7 @@ class SidePulseService:
         self.manual_pause_until = 0.0
         self.battery_preview_until = 0.0
         self.animation_until = 0.0
+        self.alerts = Alerts()
         self.runtime = DaemonRuntime(self)
 
     def run(self) -> int:
@@ -168,6 +172,7 @@ class SidePulseService:
         if dark_hours:
             # The scheduled output supersedes a preview or held lid animation.
             self.manual_pause_until = self.animation_until = 0.0
+            self.alerts.flashes.clear()
             self.runtime.lid_closed_led_hold_active = False
         elif now < max(self.manual_pause_until, self.animation_until):
             return
@@ -175,10 +180,13 @@ class SidePulseService:
             if self.runtime.should_hold_lid_closed_led_state():
                 return
             self.runtime.lid_closed_led_hold_active = False
+        if (flash := self.alerts.take_flash()) and self.play_flash(flash, settings):
+            return
         snapshot = self.monitor.snapshot(include_stale=False)
         mode = snapshot.aggregate.mode
         lights_out = dark_hours and not settings.dark_hours.allows_alert(mode)
         battery = self.runtime.last_battery_snapshot
+        countdown = self.alerts.active_countdown()
 
         active_targets: set[str] = set()
         for candidate in self.runtime.devices:
@@ -195,6 +203,14 @@ class SidePulseService:
                     led_count=led_count_for_target(candidate.target),
                     brightness=settings.brightness_for_device(device_id),
                 )
+            elif countdown is not None and not dark_hours and led_count_for_target(candidate.target) == LED_COUNT:
+                colors = settings.agent_colors
+                agents = agents_to_show(snapshot) if colors.enabled else ()
+                program = apply_brightness(countdown_program(
+                    countdown,
+                    agent_colors=tuple(colors.colors.get(agent) for agent in agents),
+                    needs_you=display_state_for_mode(mode) == LedDisplayState.ASK,
+                ), settings.brightness_for_device(device_id))
             else:
                 animation = settings.agent_animation(mode)
                 try:
@@ -226,6 +242,37 @@ class SidePulseService:
 
         for key in set(self.last_program_by_target) - active_targets:
             self.last_program_by_target.pop(key, None)
+
+    def play_flash(self, flash, settings) -> bool:
+        """Show a flash on every automatic device, then restore the status."""
+        shown = False
+        for candidate in self.runtime.devices:
+            device_id = candidate.device_id or str(candidate.root.expanduser())
+            if settings.display_for_device(device_id) == LED_DISPLAY_CUSTOM:
+                continue
+            try:
+                write_led_program(apply_brightness(flash.program, settings.brightness_for_device(device_id)),
+                                  device_path=candidate.target)
+            except Exception as exc:
+                self.output_errors[device_id] = str(exc)
+                continue
+            self.last_program_by_target.pop(f'file:{candidate.target}', None)
+            shown = True
+        if shown:
+            self.animation_until = time.monotonic() + flash.seconds
+            # Restore promptly instead of waiting for the next poll.
+            timer = threading.Timer(flash.seconds + 0.05, self.restore_after_flash)
+            timer.daemon = True
+            timer.start()
+        return shown
+
+    def restore_after_flash(self) -> None:
+        if self.stop_event.is_set():
+            return
+        try:
+            self.sync_outputs()
+        except Exception as exc:
+            print(f"sidepulse service: output update failed: {exc}", file=sys.stderr)
 
     def play_lid_animation(self, kind, *, program=None, duration=None):
         if kind not in (LID_ANIMATION_CLOSED, LID_ANIMATION_OPEN):
@@ -294,6 +341,10 @@ class SidePulseService:
                         'battery_preview_until': self.battery_preview_until,
                         't3code': self.t3code.diagnostics()}}
         with self.output_lock:
+            if kind in ALERT_COMMANDS:
+                reply = self.alerts.handle_command(command)
+                self._sync_outputs()
+                return reply
             if kind == 'output_control':
                 enabled = command.get('enabled', self.outputs_enabled)
                 if type(enabled) is not bool:

@@ -126,6 +126,18 @@ def build_sidepulse_parser() -> argparse.ArgumentParser:
                               help="Decode one OSC 7501 line (terminator optional); omit LINE or use - to read stdin. Requires --scope.")
     report.set_defaults(func=cmd_report)
 
+    flash = subparsers.add_parser("flash", help="Flash the LEDs, then return to the agent status.")
+    flash.add_argument("--color", default="#FFFFFF", help="Color as #RRGGBB.")
+    flash.add_argument("--times", type=int, default=2, help="Number of flashes, 1 to 5.")
+    flash.set_defaults(func=cmd_flash)
+
+    countdown = subparsers.add_parser("countdown", help="Show a bar that drains as time runs out (SidePulse Pro).")
+    countdown.add_argument("minutes", type=float, nargs="?", help="Minutes left.")
+    countdown.add_argument("--total", type=float, help="Full length in minutes, if already under way.")
+    countdown.add_argument("--color", default="#0040FF", help="Color as #RRGGBB.")
+    countdown.add_argument("--clear", action="store_true", help="Remove the countdown.")
+    countdown.set_defaults(func=cmd_countdown)
+
     wrap = subparsers.add_parser("wrap", help="Run a command in a terminal and capture OSC 7501 status.")
     wrap.add_argument("argv", nargs=argparse.REMAINDER, metavar="COMMAND",
                       help="Command and its arguments; -- is optional.")
@@ -1518,6 +1530,31 @@ def cmd_herdr(args: argparse.Namespace) -> int:
         print(f"SidePulse Herdr plugin: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def send_alert(command: dict) -> int:
+    from .program_transport import daemon_command
+    try:
+        daemon_command(command, timeout=5)
+        return 0
+    except ValueError as exc:
+        print(f"Could not show alert: {exc}", file=sys.stderr)
+        return 1
+
+
+def cmd_flash(args: argparse.Namespace) -> int:
+    return send_alert({"type": "flash", "color": args.color, "times": args.times})
+
+
+def cmd_countdown(args: argparse.Namespace) -> int:
+    if args.clear:
+        return send_alert({"type": "countdown_clear"})
+    if args.minutes is None:
+        print("Supply the minutes left, or --clear.", file=sys.stderr)
+        return 2
+    total = args.minutes if args.total is None else args.total
+    return send_alert({"type": "countdown", "color": args.color,
+                       "seconds_left": args.minutes * 60, "total_seconds": total * 60})
 
 
 def cmd_report(args: argparse.Namespace) -> int:

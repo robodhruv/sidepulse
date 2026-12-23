@@ -648,6 +648,22 @@ LED 7, farthest from you, is the agent the status refers to. LED 6 is a second
 agent, if one is active. LEDs 0-5 show the status. Add other providers by name.
 SidePulse Dot and patterns that need all eight LEDs are unchanged.
 
+#### Alerts and countdowns
+
+Scripts can flash the LEDs or show time running out:
+
+```sh
+sidepulse flash --color "#B000FF" --times 2
+sidepulse countdown 25 --total 30
+sidepulse countdown --clear
+```
+
+A flash lasts a few seconds at most, and the agent status returns for at least
+three seconds before the next one. A countdown uses LEDs 0-5 on SidePulse Pro
+and replaces the status pattern there; LEDs 6 and 7 show the agents, and LED 6 pulses
+amber while one needs you. Dark Hours hides both. Restarting the service clears
+them.
+
 #### Agent Monitor Library
 
 Hook adapters translate local AI agent events into OSC-style JSON. The daemon

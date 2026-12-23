@@ -235,7 +235,7 @@ class ProgramServer:
                             ack.update(self.on_command({'v': 1, 'type': 'output_info'}))
                     elif self.on_command and report.get('type') in {
                         'output_control', 'write_led', 'play_lid_animation', 'service_stop',
-                        't3_report', 't3_diagnostics',
+                        't3_report', 't3_diagnostics', 'flash', 'countdown', 'countdown_clear',
                     }:
                         ack = self.on_command(report)
                     else:
