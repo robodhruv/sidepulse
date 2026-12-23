@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .battery import DEFAULT_POWER_CHANGE_PREVIEW_SECONDS
+from .agent_colors import AgentColors
 from .models import AgentMode
 from .session_actions import SESSION_OPEN_CHOICES, SESSION_OPEN_TERMINAL, is_t3_origin
 
@@ -401,6 +402,7 @@ class AgentMonitorSettings:
     custom_terminal_path: str = ""
     session_timeout_seconds: float = DEFAULT_SESSION_TIMEOUT_SECONDS
     done_visible_seconds: float = DEFAULT_DONE_VISIBLE_SECONDS
+    agent_colors: AgentColors = field(default_factory=AgentColors)
     hide_sessions_on_exit: bool = False
     t3code_enabled: bool = False
     sleep_prevention_min_battery_percent: float = DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT
@@ -888,6 +890,7 @@ class AgentMonitorSettings:
         return {
             "led_display": self.led_display,
             "show_menu_bar_icon": self.show_menu_bar_icon,
+            "agent_colors": self.agent_colors.to_dict(),
             "dark_hours": {**asdict(self.dark_hours), "weekdays": list(self.dark_hours.weekdays)},
             "antigravity_access_explained": self.antigravity_access_explained,
             "t3code_enabled": self.t3code_enabled,
@@ -1049,6 +1052,7 @@ def load_settings(path: Path | None = None) -> AgentMonitorSettings:
     return AgentMonitorSettings(
         antigravity_access_explained=_bool_setting(data.get("antigravity_access_explained"), False),
         dark_hours=DarkHours.from_dict(data.get("dark_hours")),
+        agent_colors=AgentColors.from_dict(data.get("agent_colors")),
         show_menu_bar_icon=_bool_setting(data.get("show_menu_bar_icon"), True),
         phone_session_sync={
             key: value for key, value in phone_session_sync.items()

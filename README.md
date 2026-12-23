@@ -632,6 +632,22 @@ Status updates carry timestamps and sequence numbers. Explicit Working and Block
 states persist until a newer update or lifecycle cleanup. Each receiver retains
 the 64 most recently updated sessions; Done expires after 20 minutes by default.
 
+#### Agent colors
+
+A SidePulse Pro can show which agent the status belongs to. Set
+`agent_colors.enabled` to `true` in `settings.json`:
+
+```json
+"agent_colors": {
+  "enabled": true,
+  "colors": {"claude": "#FF00FF", "codex": "#FFFFFF", "antigravity": "#FFD000"}
+}
+```
+
+LED 7, farthest from you, is the agent the status refers to. LED 6 is a second
+agent, if one is active. LEDs 0-5 show the status. Add other providers by name.
+SidePulse Dot and patterns that need all eight LEDs are unchanged.
+
 #### Agent Monitor Library
 
 Hook adapters translate local AI agent events into OSC-style JSON. The daemon

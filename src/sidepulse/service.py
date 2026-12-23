@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import threading
 
+from .agent_colors import agents_to_show, with_agent_leds
 from .battery import program_for_battery
 from .daemon_runtime import DaemonRuntime
 from .device_writer import DeviceWriteError, write_led_program, normalize_led_text, validate_led_text
@@ -207,6 +208,9 @@ class SidePulseService:
                 except DeviceWriteError as exc:
                     self.output_errors[device_id] = str(exc)
                     continue
+                if settings.agent_colors.enabled:
+                    program = with_agent_leds(program, agents_to_show(snapshot), settings.agent_colors,
+                                              led_count=led_count_for_target(candidate.target))
             key = f"file:{candidate.target}"
             active_targets.add(key)
             if self.last_program_by_target.get(key) == program:
