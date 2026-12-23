@@ -669,8 +669,10 @@ them.
 Hook adapters translate local AI agent events into OSC-style JSON. The daemon
 accepts those updates through its status socket and keeps live session state in
 memory. The macOS status-bar app and default status/watch commands query it through
-the daemon socket. Closing the UI preserves daemon state; restarting the daemon
-starts empty. The daemon drives physical LEDs even when the UI is open. Raw hooks are not delivered to the UI or bridge, and provider
+the daemon socket. Closing the UI preserves daemon state. Restarting the daemon
+clears live state, but the menu keeps the last few sessions, saved without their
+messages in `recent-sessions.json`. The menu lists your last 3 sessions, or up to
+5 from the last 30 minutes, and always any that need you. The daemon drives physical LEDs even when the UI is open. Raw hooks are not delivered to the UI or bridge, and provider
 logs/transcripts do not recover or override live session state. Hooks also
 append `event-status.jsonl`, a compact decision log that records each hook event
 and the SidePulse status it produced for debugging/export. The app does not

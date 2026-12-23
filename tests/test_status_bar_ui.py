@@ -714,7 +714,7 @@ class MenuBuildTests(StatusBarTestCase):
                  if isinstance(item.representedObject(), AgentStatus) and item.representedObject() == remote]
         self.assertIn("Workbox · Disconnected", item.title())
         self.assertIsNone(item.action())
-        self.assertEqual(len(sb.recent_statuses(snapshot)), 10)
+        self.assertEqual(len(sb.recent_statuses(snapshot)), 5)
 
     def test_menu_builds_for_every_agent_mode(self):
         for mode in AgentMode:
@@ -870,7 +870,23 @@ class MenuBuildTests(StatusBarTestCase):
         snapshot = make_snapshot(
             statuses=[make_status(agent_id=f"a{i}") for i in range(50)]
         )
-        self.assertLessEqual(len(sb.recent_statuses(snapshot)), 12)
+        self.assertEqual(len(sb.recent_statuses(snapshot)), 5)
+
+    def test_recent_statuses_list_last_three_or_last_half_hour(self):
+        now = datetime.now(timezone.utc)
+
+        def listed(*minutes, waiting=()):
+            rows = [make_status(agent_id=f"a{age}", now=now, age_seconds=age * 60,
+                                mode=AgentMode.WAITING_FOR_INPUT if age in waiting else AgentMode.COMPLETED)
+                    for age in minutes]
+            snapshot = replace(make_snapshot(), recent_statuses=tuple(rows), collected_at=now)
+            return [row.agent_id for row in sb.recent_statuses(snapshot, sb.AgentMonitorSettings())]
+
+        self.assertEqual(listed(600, 60, 5000, 90), ["a60", "a90", "a600"])
+        self.assertEqual(listed(1, 5, 10, 29, 31), ["a1", "a5", "a10", "a29"])
+        self.assertEqual(listed(1, 2, 3, 4, 5, 6, 7), ["a1", "a2", "a3", "a4", "a5"])
+        self.assertEqual(listed(1, 2, 3, 4, 5, 55, waiting=(55,)), ["a55", "a1", "a2", "a3", "a4"])
+        self.assertEqual(listed(), [])
 
 
 class WindowBuildTests(StatusBarTestCase):

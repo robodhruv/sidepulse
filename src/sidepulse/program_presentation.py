@@ -35,7 +35,10 @@ class ProgramMonitor:
         statuses.sort(key=lambda row: (row.priority, -row.updated_at.timestamp(), row.agent_id))
         visible = tuple(statuses)
         recent = tuple(stale)
-        return MonitorSnapshot(aggregate_status(visible, recent), visible, recent, (), now)
+        listed = {row.agent_id for row in (*visible, *recent)}
+        earlier = tuple(replace(row, mode=AgentMode.COMPLETED, stale=True)
+                        for row in self.store.recent_statuses() if row.agent_id not in listed)
+        return MonitorSnapshot(aggregate_status(visible, recent), visible, recent, (), now, earlier)
 
 
 class DaemonMonitor:
@@ -70,4 +73,5 @@ class DaemonMonitor:
         return MonitorSnapshot(AggregateStatus(AgentMode(aggregate['mode']), aggregate['active_count'],
             aggregate['stale_count'], status(aggregate.get('representative'))),
             tuple(status(row) for row in value['statuses']), tuple(status(row) for row in value['stale_statuses']),
-            (), parse_datetime(value['collected_at']))
+            (), parse_datetime(value['collected_at']),
+            tuple(status(row) for row in value.get('recent_statuses', ())))

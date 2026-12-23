@@ -256,6 +256,10 @@ class ProgramState:
         self.lock = threading.RLock()
         self._sessions = OrderedDict()
         self._closed_sessions = {}
+        # Last known rows for the desktop menu only. They never drive lights,
+        # forwarding, or sequence checks, so they are safe to restore from disk.
+        self._recent = {}
+        self._recent_saved = {}
         # Clear records keep a replay guard within the same bounded latest-session set.
         self._sequences = OrderedDict()
         self._suppressed = set()
@@ -479,6 +483,8 @@ class ProgramState:
                     del self._closed_sessions[oldest]
         else:
             self._closed_sessions.pop(key, None)
+        if sender == 'local':
+            self._remember(key)
         while len(self._sessions) > MAX_SESSIONS:
             self._sessions.popitem(last=False)
         while len(self._sequences) > MAX_SESSIONS * 2:
@@ -486,6 +492,58 @@ class ProgramState:
             self._sessions.pop(oldest, None)
             if oldest[0] == 'local':
                 self._suppressed.discard(oldest[2])
+
+    def _remember(self, key):
+        row = self._sessions.get(key) or self._closed_sessions.get(key)
+        if row is None or not is_integrated_session(key[2], row.get('context', {})):
+            self._recent.pop(key, None)
+            return
+        self._recent[key] = row
+        while len(self._recent) > RECENT_SESSION_LIMIT:
+            del self._recent[min(self._recent, key=lambda key: self._recent[key]['updated_at'])]
+
+    def load_recent(self, path) -> None:
+        """Restore the menu's recent sessions. Unreadable entries are skipped."""
+        try:
+            values = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return
+        with self.lock:
+            for value in values[:RECENT_SESSION_LIMIT] if isinstance(values, list) else ():
+                try:
+                    update = validate_update(value)
+                except ValueError:
+                    continue
+                if update['publisher'] == self.publisher and update['status']['state'] != 'clear':
+                    self._recent.setdefault(('local', self.publisher, update['scope']), update)
+            self._recent_saved = dict(self._recent)
+
+    def save_recent(self, path) -> None:
+        """Write the recent sessions if they changed, without their messages."""
+        import tempfile
+        with self.lock:
+            recent = dict(self._recent)
+            if recent == self._recent_saved:
+                return
+            values = [{**{field: row[field] for field in ('v', 'type', 'publisher', 'scope', 'seq', 'updated_at')},
+                       'status': {field: value for field, value in row['status'].items() if field != 'msg'},
+                       'context': row.get('context', {})} for row in recent.values()]
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # The temporary file is private to the user, and the replacement keeps that.
+        with tempfile.NamedTemporaryFile(dir=path.parent, mode='w', encoding='utf-8', delete=False) as temporary:
+            json.dump(values, temporary)
+        try:
+            os.replace(temporary.name, path)
+        except OSError:
+            os.unlink(temporary.name)
+            raise
+        with self.lock:
+            self._recent_saved = recent
+
+    def recent_statuses(self) -> tuple[AgentStatus, ...]:
+        with self.lock:
+            rows = copy.deepcopy(self._recent)
+        return self._agent_statuses(rows)
 
     def _append_event(self, sender, update):
         outgoing = dict(update)
@@ -561,6 +619,9 @@ class ProgramState:
         with self.lock:
             closed = self._closed_sessions if include_closed else {}
             rows = copy.deepcopy({**closed, **self._sessions})
+        return self._agent_statuses(rows, inactive_before_ms)
+
+    def _agent_statuses(self, rows, inactive_before_ms=None) -> tuple[AgentStatus, ...]:
         result = []
         for (sender, publisher, scope), update in sorted(rows.items()):
             status = update['status']
@@ -597,6 +658,7 @@ class ProgramState:
         with self.lock:
             self._sessions.clear()
             self._closed_sessions.clear()
+            self._recent.clear()
             self._sequences.clear()
             self._suppressed.clear()
             self._receipts.clear()

@@ -88,6 +88,8 @@ class MonitorSnapshot:
     stale_statuses: tuple[AgentStatus, ...]
     sources: tuple[SourceSpec, ...]
     collected_at: datetime
+    # Earlier sessions for the menu only; never part of the aggregate or lights.
+    recent_statuses: tuple[AgentStatus, ...] = ()
 
     def to_dict(self) -> dict:
         return {
@@ -102,6 +104,9 @@ class MonitorSnapshot:
             ],
             "stale_statuses": [
                 status.to_dict(self.collected_at) for status in self.stale_statuses
+            ],
+            "recent_statuses": [
+                status.to_dict(self.collected_at) for status in self.recent_statuses
             ],
         }
 

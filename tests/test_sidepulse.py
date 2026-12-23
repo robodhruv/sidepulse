@@ -1489,9 +1489,7 @@ class AgentMonitorTests(unittest.TestCase):
             AgentMonitorSettings(session_timeout_seconds=48 * 60 * 60),
         )
 
-        self.assertEqual(len(statuses), 10)
-        self.assertEqual(statuses[0].session_id, "done-1")
-        self.assertEqual(statuses[-1].session_id, "done-10")
+        self.assertEqual([status.session_id for status in statuses], ["done-1", "done-2", "done-3"])
         self.assertNotIn("too-old", [status.session_id for status in statuses])
 
         shorter = status_bar.recent_statuses(

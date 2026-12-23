@@ -4636,10 +4636,10 @@ def build_settings_window(target: StatusBarController) -> NSWindow:
         edit_button.setRepresentedObject_(mode_value)
 
     add_label(behavior_tab, "Agent List", 24, 398, 240, 24)
-    add_label(behavior_tab, "Remove sessions after", 32, 356, 162, 22)
+    add_label(behavior_tab, "End quiet sessions after", 32, 356, 162, 22)
     session_timeout = add_editable_field(behavior_tab, "", 200, 354, 58, 24)
     add_label(behavior_tab, "minutes without an update", 268, 356, 220, 22)
-    add_label(behavior_tab, "Applies to finished sessions and built-in agents that stop reporting.",
+    add_label(behavior_tab, "The menu still lists your last 3 sessions, or up to 5 from the last 30 minutes.",
               32, 323, 530, 22)
     hide_sessions_on_exit = add_checkbox(
         behavior_tab, "Hide sessions when the agent exits", 32, 290, 340, 24,
@@ -6213,16 +6213,36 @@ def build_error_menu(exc: Exception, target=None) -> NSMenu:
     return menu
 
 
+MENU_MIN_SESSIONS = 3
+MENU_MAX_SESSIONS = 5
+MENU_RECENT_SECONDS = 30 * 60
+
+
 def recent_statuses(
     snapshot,
     settings=None,
     *,
-    limit: int = RECENT_SESSION_LIMIT,
     remote_herdr: bool = False,
 ) -> list[AgentStatus]:
+    """Sessions for the menu.
+
+    Local agents list the last MENU_MIN_SESSIONS, or everything from the last
+    MENU_RECENT_SECONDS up to MENU_MAX_SESSIONS, whichever is more. Sessions
+    that need the user are always listed.
+    """
     statuses = coalesced_menu_statuses(
         row for row in menu_statuses(snapshot, settings) if row.is_remote_herdr == remote_herdr
     )
+    if remote_herdr:
+        limit = RECENT_SESSION_LIMIT
+    else:
+        now = snapshot.collected_at
+        waiting = {AgentMode.WAITING_FOR_INPUT, AgentMode.BLOCKED_ERROR}
+        statuses.sort(key=lambda status: (status.mode not in waiting, -status.updated_at.timestamp()))
+        recent = sum(status.age_seconds(now) <= MENU_RECENT_SECONDS for status in statuses)
+        limit = max(MENU_MIN_SESSIONS, min(MENU_MAX_SESSIONS, recent),
+                    sum(status.mode in waiting for status in statuses))
+        statuses = statuses[:limit]
     statuses.sort(key=lambda status: (status.priority, -status.updated_at.timestamp()))
     return statuses[:limit]
 
@@ -6244,6 +6264,8 @@ def menu_statuses(snapshot, settings=None) -> tuple[AgentStatus, ...]:
         if status.mode == AgentMode.COMPLETED
         and status.age_seconds(now) <= retention_seconds
     )
+    # Kept however old they are, so the menu can always offer the last few.
+    statuses.extend(getattr(snapshot, "recent_statuses", ()))
     if settings is not None and settings.hide_sessions_on_exit:
         statuses = [status for status in statuses if status.event_name not in {"SessionEnd", SESSION_CLOSED_EVENT}]
     return tuple(statuses)

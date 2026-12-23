@@ -15,6 +15,7 @@ from .device_writer import DeviceWriteError, write_led_program, normalize_led_te
 from .led_status import (
     LedDisplayState, apply_brightness, display_state_for_mode, led_count_for_target, program_for_agent_mode,
 )
+from .providers import default_state_dir
 from .relay import (
     RelayConfig,
     listen_for_status_updates,
@@ -24,6 +25,7 @@ from .settings import LED_DISPLAY_BATTERY, LED_DISPLAY_CUSTOM, load_settings, LI
 
 
 SERVICE_POLL_SECONDS = 1.0
+RECENT_SAVE_SECONDS = 15.0
 
 
 class SidePulseService:
@@ -52,10 +54,13 @@ class SidePulseService:
         self.battery_preview_until = 0.0
         self.animation_until = 0.0
         self.alerts = Alerts()
+        self.recent_path = default_state_dir() / 'recent-sessions.json'
+        self.next_recent_save = 0.0
         self.runtime = DaemonRuntime(self)
 
     def run(self) -> int:
         self.install_signal_handlers()
+        self.program_state.load_recent(self.recent_path)
         try:
             self.runtime.start()
             from .program_status import StatusError
@@ -100,9 +105,12 @@ class SidePulseService:
                     self.sync_outputs()
                 except Exception as exc:
                     print(f"sidepulse service: output update failed: {exc}", file=sys.stderr)
+                if time.monotonic() >= self.next_recent_save:
+                    self.save_recent()
                 self.stop_event.wait(self.poll_seconds)
         finally:
             self.stop_event.set()
+            self.save_recent()
             try:
                 self.t3code.close()
                 self.stop_receiver()
@@ -111,6 +119,13 @@ class SidePulseService:
             finally:
                 self.runtime.close()
         return 0
+
+    def save_recent(self) -> None:
+        self.next_recent_save = time.monotonic() + RECENT_SAVE_SECONDS
+        try:
+            self.program_state.save_recent(self.recent_path)
+        except OSError as exc:
+            print(f"sidepulse service: could not save recent sessions: {exc}", file=sys.stderr)
 
     def stop(self) -> None:
         self.stop_event.set()
