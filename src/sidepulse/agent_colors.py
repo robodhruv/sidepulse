@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from .device_writer import DeviceWriteError, validate_led_text
 
 LED_COUNT = 8
-AGENT_LEDS = (7, 6)  # First agent at the far end, second agent beside it.
+AGENT_LEDS = (7, 6)  # First agent at the far end, second beside it; one agent fills both.
 STATUS_LEDS = range(6)
 # Brand colours, strengthened because LEDs wash out the originals.
 DEFAULT_COLORS = {
@@ -60,12 +60,18 @@ def agents_to_show(snapshot) -> tuple[str, ...]:
     return tuple(dict.fromkeys(provider for _, _, provider in ranked))[:len(AGENT_LEDS)]
 
 
+def agent_led_colors(agents: tuple[str, ...], settings: AgentColors) -> tuple[str | None, ...]:
+    """Colours for AGENT_LEDS. A single agent fills both."""
+    colors = tuple(settings.colors.get(agent) for agent in agents)
+    return colors * len(AGENT_LEDS) if len(colors) == 1 else colors
+
+
 def with_agent_leds(program: str, agents: tuple[str, ...], settings: AgentColors, *, led_count: int) -> str:
     """Move a status pattern to LEDs 0-5 and light the agents on 7 and 6.
 
     Patterns that cannot be moved, such as rolls, are returned unchanged.
     """
-    colors = [settings.colors.get(agent) for agent in agents]
+    colors = agent_led_colors(agents, settings)
     if not settings.enabled or led_count != LED_COUNT or not any(colors):
         return program
     lines, pending = [], True

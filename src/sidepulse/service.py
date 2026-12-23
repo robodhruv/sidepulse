@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import threading
 
-from .agent_colors import LED_COUNT, agents_to_show, with_agent_leds
+from .agent_colors import LED_COUNT, agent_led_colors, agents_to_show, with_agent_leds
 from .alerts import COMMANDS as ALERT_COMMANDS, Alerts, countdown_program
 from .battery import program_for_battery
 from .daemon_runtime import DaemonRuntime
@@ -223,7 +223,7 @@ class SidePulseService:
                 agents = agents_to_show(snapshot) if colors.enabled else ()
                 program = apply_brightness(countdown_program(
                     countdown,
-                    agent_colors=tuple(colors.colors.get(agent) for agent in agents),
+                    agent_colors=agent_led_colors(agents, colors),
                     needs_you=display_state_for_mode(mode) == LedDisplayState.ASK,
                 ), settings.brightness_for_device(device_id))
             else:

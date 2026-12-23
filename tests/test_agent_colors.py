@@ -45,8 +45,8 @@ def test_unchanged_when_disabled_idle_unknown_dot_or_unsupported():
         assert with_agent_leds(custom, ('claude',), ON, led_count=8) == custom
 
 
-def test_one_agent_leaves_the_second_led_dark():
-    assert with_agent_leds('#00FF66', ('codex',), ON, led_count=8).startswith('7:#FFFFFF 6:#000000;0:#00FF66 1:')
+def test_one_agent_fills_both_leds():
+    assert with_agent_leds('#00FF66', ('codex',), ON, led_count=8).startswith('7:#FFFFFF 6:#FFFFFF;0:#00FF66 1:')
 
 
 def test_agent_causing_the_status_comes_first_and_order_is_stable():
@@ -76,7 +76,7 @@ def test_service_writes_agent_colors(tmp_path, monkeypatch):
         battery_preview_until=0, alerts=Alerts(), monitor=ProgramMonitor(state), last_program_by_target={})
     state.submit(hook_report('codex', {'event': {'hook_event_name': 'UserPromptSubmit', 'session_id': 'one'}}))
     service._sync_outputs()
-    assert written[-1].startswith('7:#FFFFFF 6:#000000;')
+    assert written[-1].startswith('7:#FFFFFF 6:#FFFFFF;')
     state.submit({'v': 1, 'type': 'program_status', 'scope': next(iter(state._sessions))[2], 'status': {'state': 'clear'}})
     service._sync_outputs()
     assert '7:#FFFFFF' not in written[-1]

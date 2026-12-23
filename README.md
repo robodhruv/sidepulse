@@ -645,7 +645,7 @@ A SidePulse Pro can show which agent the status belongs to. Set
 ```
 
 LED 7, farthest from you, is the agent the status refers to. LED 6 is a second
-agent, if one is active. LEDs 0-5 show the status. Add other providers by name.
+agent, or the same color again if only one is active. LEDs 0-5 show the status. Add other providers by name.
 SidePulse Dot and patterns that need all eight LEDs are unchanged.
 
 #### Alerts and countdowns
