@@ -30,7 +30,7 @@ def test_every_built_in_pattern_moves_and_fits(style, brightness):
     assert moved != program
     assert len(moved.encode()) <= 512
     assert moved.count('7:') == moved.count('6:') == 1
-    assert '7:#FF00FF 6:#FFFFFF' in moved
+    assert '7:#FF7038 6:#FFFFFF' in moved
     # Nothing but numbered LEDs may set a colour, or it would overwrite the agents.
     assert not re.search(r'(^|[;\n]) *(off|#)', moved)
 

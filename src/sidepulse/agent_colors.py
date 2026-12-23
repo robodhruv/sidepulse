@@ -9,11 +9,11 @@ from .device_writer import DeviceWriteError, validate_led_text
 LED_COUNT = 8
 AGENT_LEDS = (7, 6)  # First agent at the far end, second agent beside it.
 STATUS_LEDS = range(6)
-# Distinct from the working cyan, ask amber, done green and error red.
+# Brand colours, strengthened because LEDs wash out the originals.
 DEFAULT_COLORS = {
-    'claude': '#FF00FF',
+    'claude': '#FF7038',
     'codex': '#FFFFFF',
-    'antigravity': '#FFD000',
+    'antigravity': '#073EFF',
 }
 COLOR = re.compile(r'#[0-9a-fA-F]{6}\Z')
 ASSIGNMENT = re.compile(r'(\d+):(#[0-9a-fA-F]{6})\Z')
