@@ -229,6 +229,7 @@ from .settings import (
     AGENT_ANIMATION_SOLID_GREEN,
     AGENT_ANIMATION_BUILT_IN_PROFILE_IDS,
     DEFAULT_HISTORY_TIMEFRAME_SECONDS,
+    DEFAULT_DONE_VISIBLE_SECONDS,
     DEFAULT_SESSION_TIMEOUT_SECONDS,
     DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT,
     HISTORY_TIMEFRAME_1H_SECONDS,
@@ -1868,6 +1869,10 @@ class StatusBarController(NSObject):
             f"{self.settings.session_timeout_seconds / 60:g}",
         )
         set_text_control_value(
+            self.settings_fields.get("done_visible_minutes"),
+            f"{self.settings.done_visible_seconds / 60:g}",
+        )
+        set_text_control_value(
             self.settings_fields.get("sleep_prevention_min_battery_percent"),
             f"{self.settings.sleep_prevention_min_battery_percent:g}",
         )
@@ -2032,10 +2037,12 @@ class StatusBarController(NSObject):
 
     def save_agent_list_timing_from_fields(self) -> None:
         timeout_text = text_control_value(self.settings_fields.get("session_timeout_minutes"))
+        done_text = text_control_value(self.settings_fields.get("done_visible_minutes"))
         battery_text = text_control_value(
             self.settings_fields.get("sleep_prevention_min_battery_percent")
         )
         try:
+            done_minutes = float(done_text) if done_text else DEFAULT_DONE_VISIBLE_SECONDS / 60
             timeout_minutes = float(timeout_text) if timeout_text else (
                 DEFAULT_SESSION_TIMEOUT_SECONDS / 60
             )
@@ -2046,12 +2053,15 @@ class StatusBarController(NSObject):
             self.set_settings_message("Advanced settings must be numeric.")
             return
 
-        if not all(math.isfinite(value) for value in (timeout_minutes * 60, min_battery_percent)):
+        if not all(math.isfinite(value) for value in (
+            timeout_minutes * 60, done_minutes * 60, min_battery_percent,
+        )):
             self.set_settings_message("Advanced settings must be finite numbers.")
             return
 
         try:
             settings = self.settings.with_session_timeout(timeout_minutes * 60)
+            settings = settings.with_done_visible(done_minutes * 60)
             settings = settings.with_sleep_prevention_battery_safeguard(
                 min_battery_percent
             )
@@ -4635,12 +4645,15 @@ def build_settings_window(target: StatusBarController) -> NSWindow:
         behavior_tab, "Hide sessions when the agent exits", 32, 290, 340, 24,
         target, "setHideSessionsOnExit:",
     )
+    add_label(behavior_tab, "Show Done for", 392, 291, 92, 22)
+    done_visible = add_editable_field(behavior_tab, "", 486, 289, 48, 24)
+    add_label(behavior_tab, "minutes", 542, 291, 60, 22)
     add_separator(behavior_tab, 24, 272, tab_width - 48)
     add_label(behavior_tab, "Sleep Prevention", 24, 238, 240, 24)
     add_label(behavior_tab, "Let Mac sleep on battery below", 32, 196, 210, 22)
     min_battery_percent = add_editable_field(behavior_tab, "", 260, 194, 58, 24)
     add_label(behavior_tab, "%", 328, 196, 24, 22)
-    for field in (session_timeout, min_battery_percent):
+    for field in (session_timeout, done_visible, min_battery_percent):
         field.setTarget_(target)
         field.setAction_("saveAgentListTiming:")
         field.cell().setSendsActionOnEndEditing_(True)
@@ -4741,6 +4754,7 @@ def build_settings_window(target: StatusBarController) -> NSWindow:
         "session_terminal": terminal_popup,
         "custom_terminal_path": custom_terminal_path,
         "session_timeout_minutes": session_timeout,
+        "done_visible_minutes": done_visible,
         "sleep_prevention_min_battery_percent": min_battery_percent,
         "status_history_timeframe": history_timeframe,
         "status_history_status": history_status,

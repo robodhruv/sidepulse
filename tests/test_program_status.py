@@ -63,6 +63,16 @@ def test_session_timeout_applies_to_quiet_hooks_and_finished_menu_history(store)
         assert monitor.snapshot().aggregate.active_count == 2
 
 
+def test_done_duration_setting_returns_the_lights_to_idle_early(store):
+    now = datetime.now(timezone.utc)
+    monitor = ProgramMonitor(store)
+    store.submit(report('done'), observed_at=int((now - timedelta(minutes=3)).timestamp() * 1000))
+    for seconds, mode in ((120, 'idle_ready'), (240, 'completed')):
+        settings = AgentMonitorSettings().with_done_visible(seconds)
+        with patch('sidepulse.settings.load_settings', return_value=settings):
+            assert monitor.snapshot().aggregate.mode.value == mode
+
+
 def test_finished_menu_history_does_not_drive_aggregate_after_twenty_minutes(store):
     now = datetime.now(timezone.utc)
     monitor = ProgramMonitor(store)

@@ -5870,11 +5870,21 @@ class AgentMonitorTests(unittest.TestCase):
 
             self.assertEqual(load_settings(settings_path).session_timeout_seconds, 15 * 60)
             self.assertEqual(json.loads(settings_path.read_text())["agent_list"],
-                             {"session_timeout_seconds": 15 * 60, "hide_sessions_on_exit": False})
+                             {"session_timeout_seconds": 15 * 60, "done_visible_seconds": 20 * 60,
+                              "hide_sessions_on_exit": False})
 
             self.assertFalse(load_settings(settings_path).hide_sessions_on_exit)
             save_settings(settings.with_hide_sessions_on_exit(True), settings_path)
             self.assertTrue(load_settings(settings_path).hide_sessions_on_exit)
+
+    def test_settings_round_trip_done_visible(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings_path = Path(tmp) / "settings.json"
+            save_settings(AgentMonitorSettings().with_done_visible(90), settings_path)
+            self.assertEqual(load_settings(settings_path).done_visible_seconds, 90)
+            for value, expected in ((None, 20 * 60), ("soon", 20 * 60), (-5, 0)):
+                settings_path.write_text(json.dumps({"agent_list": {"done_visible_seconds": value}}))
+                self.assertEqual(load_settings(settings_path).done_visible_seconds, expected)
 
     def test_settings_migrate_legacy_session_timeouts(self) -> None:
         cases = (

@@ -630,7 +630,7 @@ Aggregation priority:
 
 Status updates carry timestamps and sequence numbers. Explicit Working and Blocked
 states persist until a newer update or lifecycle cleanup. Each receiver retains
-the 64 most recently updated sessions; Done expires after 20 minutes.
+the 64 most recently updated sessions; Done expires after 20 minutes by default.
 
 #### Agent Monitor Library
 
@@ -851,6 +851,10 @@ Done long enough to be noticed. After that it drops out instead of counting as
 an active session for the full stale window, and the LEDs return to the very
 dim Idle pattern. Idle/session-start records also do not count as active
 sessions.
+
+Change the duration in **Settings → Advanced → Show Done for**, or with
+`agent_list.done_visible_seconds` in `settings.json`. To keep the LEDs dark when
+nothing is running, choose the **Slow Off** animation for Idle.
 
 Status detection is strongest when the agent tells the monitor its intended
 handoff state explicitly. A final assistant message can include a hidden marker

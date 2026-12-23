@@ -343,12 +343,13 @@ class AdvancedAutosaveTests(StatusBarTestCase):
     def test_leaving_each_numeric_field_saves_without_a_button(self):
         for key, value, attribute, expected in (
             ("session_timeout_minutes", "15", "session_timeout_seconds", 900),
+            ("done_visible_minutes", "2", "done_visible_seconds", 120),
             ("sleep_prevention_min_battery_percent", "30", "sleep_prevention_min_battery_percent", 30),
         ):
             self.edit(key, value)
             self.window.makeFirstResponder_(None)
             self.assertEqual(getattr(self.saved[-1], attribute), expected)
-        self.assertEqual(len(self.saved), 2)
+        self.assertEqual(len(self.saved), 3)
 
     def test_hide_sessions_on_exit_is_off_by_default_and_saves(self):
         checkbox = self.target.settings_buttons["hide_sessions_on_exit"]

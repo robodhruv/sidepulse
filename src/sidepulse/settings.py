@@ -192,6 +192,7 @@ DEFAULT_LID_OPEN_ANIMATION_PROGRAM = "\n".join(
 DEFAULT_LID_CLOSED_ANIMATION_SECONDS = 1.3
 DEFAULT_LID_OPEN_ANIMATION_SECONDS = 1.0
 DEFAULT_SESSION_TIMEOUT_SECONDS = 60 * 60
+DEFAULT_DONE_VISIBLE_SECONDS = 20 * 60.0
 DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT = 20.0
 HISTORY_TIMEFRAME_1H_SECONDS = 60 * 60
 HISTORY_TIMEFRAME_6H_SECONDS = 6 * 60 * 60
@@ -399,6 +400,7 @@ class AgentMonitorSettings:
     session_terminal_app: str = TERMINAL_APP_TERMINAL
     custom_terminal_path: str = ""
     session_timeout_seconds: float = DEFAULT_SESSION_TIMEOUT_SECONDS
+    done_visible_seconds: float = DEFAULT_DONE_VISIBLE_SECONDS
     hide_sessions_on_exit: bool = False
     t3code_enabled: bool = False
     sleep_prevention_min_battery_percent: float = DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT
@@ -870,6 +872,9 @@ class AgentMonitorSettings:
     def with_session_timeout(self, seconds: float) -> "AgentMonitorSettings":
         return replace(self, session_timeout_seconds=normalize_seconds_setting(seconds))
 
+    def with_done_visible(self, seconds: float) -> "AgentMonitorSettings":
+        return replace(self, done_visible_seconds=normalize_seconds_setting(seconds))
+
     def with_sleep_prevention_battery_safeguard(self, percent: float) -> "AgentMonitorSettings":
         return replace(
             self,
@@ -910,6 +915,7 @@ class AgentMonitorSettings:
             },
             "agent_list": {
                 "session_timeout_seconds": self.session_timeout_seconds,
+                "done_visible_seconds": self.done_visible_seconds,
                 "hide_sessions_on_exit": self.hide_sessions_on_exit,
             },
             "sleep_prevention": {
@@ -1087,6 +1093,9 @@ def load_settings(path: Path | None = None) -> AgentMonitorSettings:
         session_terminal_app=normalize_terminal_app(terminal.get("app")),
         custom_terminal_path=_string_setting(terminal.get("custom_path")),
         session_timeout_seconds=session_timeout,
+        done_visible_seconds=_nonnegative_float_setting(
+            agent_list.get("done_visible_seconds"), DEFAULT_DONE_VISIBLE_SECONDS,
+        ),
         hide_sessions_on_exit=_bool_setting(agent_list.get("hide_sessions_on_exit"), False),
         t3code_enabled=_bool_setting(data.get("t3code_enabled"), False),
         sleep_prevention_min_battery_percent=normalize_percent_setting(

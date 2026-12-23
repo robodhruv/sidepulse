@@ -9,12 +9,13 @@ class ProgramMonitor:
     def snapshot(self, include_stale=False):
         from dataclasses import replace
         from datetime import datetime, timezone
-        from .collector import COMPLETED_VISIBLE_SECONDS, MonitorSnapshot, aggregate_status, status_counts_active
+        from .collector import MonitorSnapshot, aggregate_status, status_counts_active
         from .models import AgentMode
         from .settings import load_settings
 
         now = datetime.now(timezone.utc)
-        timeout = load_settings().session_timeout_seconds
+        settings = load_settings()
+        timeout = settings.session_timeout_seconds
         rows = self.store.statuses(
             inactive_before_ms=(now.timestamp() - timeout) * 1000, include_closed=True,
         )
@@ -26,7 +27,7 @@ class ProgramMonitor:
                 statuses.append(row)
                 continue
             age = row.age_seconds(now)
-            if not row.stale and not has_active and age <= COMPLETED_VISIBLE_SECONDS:
+            if not row.stale and not has_active and age <= settings.done_visible_seconds:
                 statuses.append(row)
             elif age <= timeout:
                 stale.append(replace(row, stale=True))
