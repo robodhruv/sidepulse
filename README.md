@@ -678,6 +678,12 @@ append `event-status.jsonl`, a compact decision log that records each hook event
 and the SidePulse status it produced for debugging/export. The app does not
 rescan historical logs or transcripts on every refresh.
 
+Every hour the service deletes entries older than one day from these logs and
+from `status-history.jsonl`, and caps each at 20 MB. Set `log_retention_days` in
+`settings.json` to change this; `0` keeps the size cap only. History views longer
+than the limit show only what is kept. The log folder is readable only by you.
+Agents' own transcripts are never changed.
+
 The package can also mirror the aggregate state to a mounted SidePulse Pro or
 SidePulse Dot by writing the current LED program to `LEDS.LED`.
 

@@ -23,6 +23,14 @@ def isolated_publisher(tmp_path, monkeypatch):
                         lambda path=None: original(path or tmp_path / 'publisher-id'))
 
 
+@pytest.fixture(autouse=True)
+def isolated_service_files(tmp_path, monkeypatch):
+    """A service started by a test must not clean or rewrite the user's own logs."""
+    from sidepulse import log_cleanup, service
+    for module in (log_cleanup, service):
+        monkeypatch.setattr(module, 'default_state_dir', lambda home=None: tmp_path / 'service-state')
+
+
 @pytest.fixture
 def program_client():
     from contextlib import contextmanager

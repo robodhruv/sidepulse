@@ -194,6 +194,7 @@ DEFAULT_LID_CLOSED_ANIMATION_SECONDS = 1.3
 DEFAULT_LID_OPEN_ANIMATION_SECONDS = 1.0
 DEFAULT_SESSION_TIMEOUT_SECONDS = 60 * 60
 DEFAULT_DONE_VISIBLE_SECONDS = 20 * 60.0
+DEFAULT_LOG_RETENTION_DAYS = 1.0
 DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT = 20.0
 HISTORY_TIMEFRAME_1H_SECONDS = 60 * 60
 HISTORY_TIMEFRAME_6H_SECONDS = 6 * 60 * 60
@@ -403,6 +404,7 @@ class AgentMonitorSettings:
     session_timeout_seconds: float = DEFAULT_SESSION_TIMEOUT_SECONDS
     done_visible_seconds: float = DEFAULT_DONE_VISIBLE_SECONDS
     agent_colors: AgentColors = field(default_factory=AgentColors)
+    log_retention_days: float = DEFAULT_LOG_RETENTION_DAYS
     hide_sessions_on_exit: bool = False
     t3code_enabled: bool = False
     sleep_prevention_min_battery_percent: float = DEFAULT_SLEEP_PREVENTION_MIN_BATTERY_PERCENT
@@ -891,6 +893,7 @@ class AgentMonitorSettings:
             "led_display": self.led_display,
             "show_menu_bar_icon": self.show_menu_bar_icon,
             "agent_colors": self.agent_colors.to_dict(),
+            "log_retention_days": self.log_retention_days,
             "dark_hours": {**asdict(self.dark_hours), "weekdays": list(self.dark_hours.weekdays)},
             "antigravity_access_explained": self.antigravity_access_explained,
             "t3code_enabled": self.t3code_enabled,
@@ -1053,6 +1056,9 @@ def load_settings(path: Path | None = None) -> AgentMonitorSettings:
         antigravity_access_explained=_bool_setting(data.get("antigravity_access_explained"), False),
         dark_hours=DarkHours.from_dict(data.get("dark_hours")),
         agent_colors=AgentColors.from_dict(data.get("agent_colors")),
+        log_retention_days=_nonnegative_float_setting(
+            data.get("log_retention_days"), DEFAULT_LOG_RETENTION_DAYS,
+        ),
         show_menu_bar_icon=_bool_setting(data.get("show_menu_bar_icon"), True),
         phone_session_sync={
             key: value for key, value in phone_session_sync.items()

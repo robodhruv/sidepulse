@@ -26,6 +26,7 @@ from .settings import LED_DISPLAY_BATTERY, LED_DISPLAY_CUSTOM, load_settings, LI
 
 SERVICE_POLL_SECONDS = 1.0
 RECENT_SAVE_SECONDS = 15.0
+LOG_CLEANUP_SECONDS = 60 * 60.0
 
 
 class SidePulseService:
@@ -56,6 +57,7 @@ class SidePulseService:
         self.alerts = Alerts()
         self.recent_path = default_state_dir() / 'recent-sessions.json'
         self.next_recent_save = 0.0
+        self.next_log_cleanup = 0.0
         self.runtime = DaemonRuntime(self)
 
     def run(self) -> int:
@@ -107,6 +109,8 @@ class SidePulseService:
                     print(f"sidepulse service: output update failed: {exc}", file=sys.stderr)
                 if time.monotonic() >= self.next_recent_save:
                     self.save_recent()
+                if time.monotonic() >= self.next_log_cleanup:
+                    self.clean_logs()
                 self.stop_event.wait(self.poll_seconds)
         finally:
             self.stop_event.set()
@@ -126,6 +130,14 @@ class SidePulseService:
             self.program_state.save_recent(self.recent_path)
         except OSError as exc:
             print(f"sidepulse service: could not save recent sessions: {exc}", file=sys.stderr)
+
+    def clean_logs(self) -> None:
+        from .log_cleanup import clean_logs
+        self.next_log_cleanup = time.monotonic() + LOG_CLEANUP_SECONDS
+        try:
+            clean_logs(load_settings().log_retention_days)
+        except (OSError, OverflowError) as exc:
+            print(f"sidepulse service: log cleanup failed: {exc}", file=sys.stderr)
 
     def stop(self) -> None:
         self.stop_event.set()
