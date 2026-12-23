@@ -640,7 +640,7 @@ A SidePulse Pro can show which agent the status belongs to. Set
 ```json
 "agent_colors": {
   "enabled": true,
-  "colors": {"claude": "#FF00FF", "codex": "#FFFFFF", "antigravity": "#FFD000"}
+  "colors": {"claude": "#FF7038", "codex": "#FFFFFF", "antigravity": "#073EFF"}
 }
 ```
 
