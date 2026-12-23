@@ -33,7 +33,7 @@ LED_STATE_LABELS: dict[LedDisplayState, str] = {
 }
 
 
-ASK_AMBER = "#FF3A00"
+ASK_COLOR = "#FF1800"
 WORKING_CYAN = "#00E5FF"
 KITT_RED = "#FF1800"
 DONE_GREEN = "#00FF66"

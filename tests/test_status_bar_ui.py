@@ -1572,7 +1572,7 @@ class WindowBuildTests(StatusBarTestCase):
                     "Idle Pulse",
                     "Cyan Roll",
                     "Cyan Complete",
-                    "Amber Pulse",
+                    "Red-Orange Pulse",
                     "Solid Green",
                     "KITT Scanner",
                     "KITT Scanner Red",

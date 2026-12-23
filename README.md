@@ -582,14 +582,14 @@ Agent status modes:
 | Idle / Ready | The agent is available and not currently running a task. | Very dim idle pulse. |
 | Working | The agent is thinking, generating, or otherwise actively processing. | Cyan rolling animation. |
 | Tool Running | A shell command, API call, or external tool is in progress. | Cyan rolling animation. |
-| Waiting for Input | The agent needs a user decision, approval, or additional context. | Slow amber pulse. |
+| Waiting for Input | The agent needs a user decision, approval, or additional context. | Slow red-orange pulse. |
 | Long Task Progress | A longer job has measurable progress. | Cyan rolling animation. |
-| Blocked / Error | The agent cannot continue, a tool failed, or a recoverable error needs attention. | Slow amber pulse. |
+| Blocked / Error | The agent cannot continue, a tool failed, or a recoverable error needs attention. | Slow red-orange pulse. |
 | Completed | The agent finished successfully. | Solid green. |
 
 Each mode can be configured independently in **Settings... → Animations**.
 Every state uses the same animation library: **Idle Pulse**, **Cyan Roll**,
-**Amber Pulse**, **Solid Green**, **KITT Scanner**, **KITT Scanner Red**, and
+**Red-Orange Pulse**, **Solid Green**, **KITT Scanner**, **KITT Scanner Red**, and
 the **Ember**, **Neon**, and **Purple** animation families, plus any named custom animation.
 **Add Custom…** adds a reusable `LEDS.LED` program to that shared
 library, and animation profiles save or apply all state selections together.
@@ -661,7 +661,7 @@ sidepulse countdown --clear
 A flash lasts a few seconds at most, and the agent status returns for at least
 three seconds before the next one. A countdown uses LEDs 0-5 on SidePulse Pro
 and replaces the status pattern there; LEDs 6 and 7 show the agents, and LED 6 pulses
-amber while one needs you. Dark Hours hides both. Restarting the service clears
+red-orange while one needs you. Dark Hours hides both. Restarting the service clears
 them.
 
 #### Agent Monitor Library

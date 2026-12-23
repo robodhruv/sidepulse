@@ -4364,7 +4364,7 @@ class AgentMonitorTests(unittest.TestCase):
             program_for_display_state(LedDisplayState.DONE),
             "#00FF66 320ms cosine",
         )
-        self.assertIn("#FF3A00 1.6s pulse", program_for_display_state(LedDisplayState.ASK))
+        self.assertIn("#FF1800 1.6s pulse", program_for_display_state(LedDisplayState.ASK))
         self.assertEqual(
             program_for_display_state(LedDisplayState.WORKING, led_count=2).splitlines(),
             [
@@ -4890,7 +4890,7 @@ class AgentMonitorTests(unittest.TestCase):
             self.assertTrue(first.changed)
             self.assertFalse(second.changed)
             self.assertTrue(third.changed)
-            self.assertIn("#FF3A00 1.6s pulse", (device / "LEDS.LED").read_text())
+            self.assertIn("#FF1800 1.6s pulse", (device / "LEDS.LED").read_text())
 
     def test_agent_led_controller_repairs_externally_changed_program(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

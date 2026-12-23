@@ -131,10 +131,11 @@ def build_sidepulse_parser() -> argparse.ArgumentParser:
     flash.add_argument("--times", type=int, default=2, help="Number of flashes, 1 to 5.")
     flash.set_defaults(func=cmd_flash)
 
+    from .alerts import COUNTDOWN_COLOR
     countdown = subparsers.add_parser("countdown", help="Show a bar that drains as time runs out (SidePulse Pro).")
     countdown.add_argument("minutes", type=float, nargs="?", help="Minutes left.")
     countdown.add_argument("--total", type=float, help="Full length in minutes, if already under way.")
-    countdown.add_argument("--color", default="#0040FF", help="Color as #RRGGBB.")
+    countdown.add_argument("--color", default=COUNTDOWN_COLOR, help="Color as #RRGGBB.")
     countdown.add_argument("--clear", action="store_true", help="Remove the countdown.")
     countdown.set_defaults(func=cmd_countdown)
 

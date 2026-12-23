@@ -87,12 +87,12 @@ def test_countdown_keeps_agents_visible_and_clears(rig):
     rig.status('working')
     working = rig.written[-1]
     rig.send('countdown', id='meeting', seconds_left=900, total_seconds=1800)
-    assert rig.written[-1].startswith('0:#0040FF 1:#0040FF 2:#0040FF 3:#000000')
+    assert rig.written[-1].startswith('0:#5090FF 1:#5090FF 2:#5090FF 3:#000000')
     rig.status('blocked')
-    assert '#FF3A00 900ms pulse' in rig.written[-1]
+    assert '#FF1800 900ms pulse' in rig.written[-1]
     rig.status('working')
     rig.send('countdown_clear', id='other')
-    assert '0:#0040FF' in rig.written[-1]
+    assert '0:#5090FF' in rig.written[-1]
     rig.send('countdown_clear', id='meeting')
     assert rig.written[-1] == working
 
@@ -112,13 +112,13 @@ def test_countdown_drains_evenly_and_ends(monkeypatch):
 
 
 def test_countdown_patterns_fit_the_device():
-    countdown = Countdown('x', '#0040FF', time.time() + 500, 1000)
+    countdown = Countdown('x', '#5090FF', time.time() + 500, 1000)
     for colors in ((), ('#FF00FF',), ('#FF00FF', '#FFFFFF'), (None, '#FFFFFF')):
         for needs_you in (False, True):
             program = countdown_program(countdown, agent_colors=colors, needs_you=needs_you)
             validate_led_text(program)
             assert ('7:#FF00FF' in program) == (colors[:1] == ('#FF00FF',))
-            assert ('6:#FF3A00' in program) == needs_you
+            assert ('6:#FF1800' in program) == needs_you
 
 
 @pytest.mark.parametrize('command', [

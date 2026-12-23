@@ -8,6 +8,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from .agent_colors import AGENT_LEDS, LED_COUNT, STATUS_LEDS
+from .led_status import ASK_COLOR
 
 FLASH_SECONDS = 0.7
 MAX_FLASHES = 5
@@ -16,7 +17,7 @@ FLASH_EXPIRY_SECONDS = 30.0  # Do not replay an alert long after its moment.
 FLASH_GAP_SECONDS = 3.0      # The agent status always returns between alerts.
 MAX_COUNTDOWN_SECONDS = 24 * 60 * 60
 STEPS_PER_LED = 8            # Dims the last LED gradually without constant writes.
-ASK_AMBER = '#FF3A00'
+COUNTDOWN_COLOR = '#5090FF'
 COLOR = re.compile(r'#[0-9a-fA-F]{6}\Z')
 COMMANDS = ('flash', 'countdown', 'countdown_clear')
 
@@ -77,7 +78,7 @@ class Alerts:
             return {'ok': True}
         left = _seconds(command.get('seconds_left'))
         total = _seconds(command.get('total_seconds', left))
-        self.countdown = Countdown(name, _color(command, '#0040FF'), time.time() + left, max(left, total))
+        self.countdown = Countdown(name, _color(command, COUNTDOWN_COLOR), time.time() + left, max(left, total))
         return {'ok': True}
 
     def take_flash(self) -> Flash | None:
@@ -103,7 +104,7 @@ def countdown_program(countdown: Countdown, *, agent_colors: tuple[str | None, .
                       needs_you: bool = False) -> str:
     """LEDs 0-5 drain toward LED 0. LEDs 7 and 6 keep the agents.
 
-    While an agent needs the user, LED 6 pulses amber beside that agent's
+    While an agent needs the user, LED 6 pulses red-orange beside that agent's
     colour, or both pulse when its colour is unknown.
     """
     full, part = divmod(countdown.steps_left(), STEPS_PER_LED)
@@ -117,7 +118,7 @@ def countdown_program(countdown: Countdown, *, agent_colors: tuple[str | None, .
     steady = ' '.join(f'{led}:{leds.get(led, "#000000")}' for led in range(LED_COUNT) if led not in pulsing)
     if not pulsing:
         return steady
-    pulse = ' '.join(f'{led}:{ASK_AMBER}' for led in pulsing)
+    pulse = ' '.join(f'{led}:{ASK_COLOR}' for led in pulsing)
     # Start the pulse from black, never from a colour left by an earlier pattern.
     dark = ' '.join(f'{led}:#000000' for led in pulsing)
     return f'{steady} {dark}\n{pulse} 900ms pulse\nrepeat'

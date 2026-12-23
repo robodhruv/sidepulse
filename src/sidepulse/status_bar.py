@@ -5094,7 +5094,7 @@ def agent_animation_label(settings: AgentMonitorSettings, animation_id: str) -> 
         AGENT_ANIMATION_IDLE_PULSE: "Idle Pulse",
         AGENT_ANIMATION_CYAN_ROLL: "Cyan Roll",
         AGENT_ANIMATION_CYAN_COMPLETE: "Cyan Complete",
-        AGENT_ANIMATION_AMBER_PULSE: "Amber Pulse",
+        AGENT_ANIMATION_AMBER_PULSE: "Red-Orange Pulse",
         AGENT_ANIMATION_SOLID_GREEN: "Solid Green",
         AGENT_ANIMATION_KITT: "KITT Scanner",
         AGENT_ANIMATION_KITT_RED: "KITT Scanner Red",
